@@ -34,15 +34,37 @@ export default {
 
         let observer = null;
 
+        // --- Build the full URL with params for GET requests ---
+        function buildUrl() {
+            const endpoint = props.content.endpoint;
+            if (!endpoint) return null;
+
+            const method = props.content.method || 'GET';
+            const params = props.content.params || {};
+
+            if (method === 'GET' && Object.keys(params).length > 0) {
+                const url = new URL(endpoint, window.location.origin);
+                for (const [key, value] of Object.entries(params)) {
+                    if (value !== undefined && value !== null && value !== '') {
+                        url.searchParams.set(key, String(value));
+                    }
+                }
+                return url.toString();
+            }
+
+            return endpoint;
+        }
+
         // --- Build fetch function from props ---
         function buildFetchFn() {
             return async () => {
-                const endpoint = props.content.endpoint;
-                if (!endpoint) {
+                const url = buildUrl();
+                if (!url) {
                     throw new Error('[ww-query] No endpoint URL configured');
                 }
 
                 const method = props.content.method || 'GET';
+                const params = props.content.params || {};
                 const headers = {
                     ...(props.content.headers || {}),
                 };
@@ -53,26 +75,29 @@ export default {
                 };
 
                 // Add body for non-GET requests
-                if (method !== 'GET' && props.content.body) {
+                if (method !== 'GET') {
                     const contentType = props.content.contentType || 'application/json';
                     headers['Content-Type'] = contentType;
 
+                    // Merge params into body for non-GET requests
+                    const bodyData = { ...(props.content.body || {}), ...params };
+
                     if (contentType === 'application/json') {
-                        fetchOptions.body = JSON.stringify(props.content.body);
+                        fetchOptions.body = JSON.stringify(bodyData);
                     } else if (contentType === 'application/x-www-form-urlencoded') {
-                        fetchOptions.body = new URLSearchParams(props.content.body).toString();
+                        fetchOptions.body = new URLSearchParams(bodyData).toString();
                     } else {
                         // multipart/form-data — let browser set boundary
                         delete headers['Content-Type'];
                         const formData = new FormData();
-                        for (const [key, val] of Object.entries(props.content.body)) {
+                        for (const [key, val] of Object.entries(bodyData)) {
                             formData.append(key, val);
                         }
                         fetchOptions.body = formData;
                     }
                 }
 
-                const response = await fetch(endpoint, fetchOptions);
+                const response = await fetch(url, fetchOptions);
 
                 if (!response.ok) {
                     const errorBody = await response.text().catch(() => '');
@@ -136,6 +161,7 @@ export default {
 
             observer = new QueryObserver({
                 queryKey,
+                params: props.content.params || {},
                 fetchFn: buildFetchFn(),
                 staleTime: props.content.staleTime ?? 0,
                 cacheTime: props.content.cacheTime ?? 300000,
@@ -180,7 +206,7 @@ export default {
 
         function invalidate() {
             if (observer) {
-                observer.invalidate();
+                observer.invalidate(); // Invalidates ALL param variations
             }
         }
 
@@ -207,9 +233,10 @@ export default {
             }
         );
 
-        // Update observer options for non-key prop changes
+        // Update observer options when params or other settings change
         watch(
             () => [
+                props.content.params,
                 props.content.staleTime,
                 props.content.cacheTime,
                 props.content.refetchInterval,
@@ -222,6 +249,7 @@ export default {
             () => {
                 if (observer) {
                     observer.updateOptions({
+                        params: props.content.params || {},
                         fetchFn: buildFetchFn(),
                         staleTime: props.content.staleTime ?? 0,
                         cacheTime: props.content.cacheTime ?? 300000,

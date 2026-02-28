@@ -11,6 +11,7 @@ export default {
         customSettingsPropertiesOrder: [
             'queryKey',
             'endpoint',
+            'params',
             ['method', 'contentType'],
             'headers',
             'body',
@@ -57,7 +58,7 @@ export default {
             bindingValidation: {
                 type: 'string',
                 tooltip:
-                    'A unique identifier for this query. Used as the cache key. Can be a simple string like "posts" or a dynamic value like "post-123".',
+                    'The cache family name for this query (e.g. "posts", "users"). All param variations share this key. Invalidating this key clears all cached variations.',
             },
             /* wwEditor:end */
         },
@@ -70,7 +71,21 @@ export default {
             /* wwEditor:start */
             bindingValidation: {
                 type: 'string',
-                tooltip: 'The URL to fetch data from. Example: "https://api.example.com/posts"',
+                tooltip: 'The base URL to fetch data from. Params will be appended as query string for GET requests. Example: "https://api.example.com/posts"',
+            },
+            /* wwEditor:end */
+        },
+        params: {
+            label: { en: 'Query params' },
+            type: 'Object',
+            section: 'settings',
+            bindable: true,
+            defaultValue: {},
+            /* wwEditor:start */
+            bindingValidation: {
+                type: 'object',
+                tooltip:
+                    'Query parameters object. For GET: appended as query string (?status=active&page=2). For POST: merged into request body. Different params create separate cache entries under the same query key family. Example: { "status": "active", "limit": 10 }',
             },
             /* wwEditor:end */
         },
