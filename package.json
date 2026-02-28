@@ -1,0 +1,13 @@
+{
+    "name": "ww-query",
+    "version": "1.0.0",
+    "description": "WeWeb query component with React Query-like caching",
+    "scripts": {
+        "build": "weweb build",
+        "serve": "weweb serve"
+    },
+    "devDependencies": {
+        "@weweb/cli": "latest"
+    },
+    "license": "MIT"
+}
